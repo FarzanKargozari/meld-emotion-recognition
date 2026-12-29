@@ -51,6 +51,9 @@ macro-F1 0.469, weighted-F1 0.625 and accuracy 62.1%, as recorded in the origina
 The 0.65 level for `uncertain` was set on validation data: seed 123 answered 51.8% of those lines and was right on 76.1%
 of them. It has not been measured on the test split.
 
+CPU latency for one request with 3 earlier lines (30 tokens, 2 threads): p50 30 ms and p95 42 ms on an M1 Mac; p50 50 ms
+and p95 76 ms on a shared cloud machine with 2 virtual CPUs. Details are in [`reports/inference/`](reports/inference).
+
 ## Limits and risks
 
 - **Weak on rare emotions:** fear and disgust F1 are below 0.30, and their scores rest on only 50 and 68 test lines.

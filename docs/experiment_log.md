@@ -235,6 +235,8 @@ No model was trained and the test split was not read. The published scores and t
   written, so the 75% target was not chosen blind.
 - Added `meld-benchmark`. An earlier version timed each case once, and two runs of the longest input gave medians of 126
   and 188 ms on the same shared machine. The final version repeats the cases in turns and reports the spread.
+- Ran the final benchmark on an M1 Mac too (CPU, 2 threads, 5 rounds of 100). Typical p95 was 41.5 ms, against 76.4 ms on
+  the shared cloud machine, about 46% lower. The cloud result is kept beside it.
 - Fixed a crash: a target line longer than 128 tokens stopped the predictor with an internal error. It is now a clear
   message, and the service answers with status 422.
 

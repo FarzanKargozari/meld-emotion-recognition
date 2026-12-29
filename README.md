@@ -207,7 +207,17 @@ no GPU (5 rounds of 100 requests, [full result](reports/inference/benchmark_clou
 | One line with 3 earlier lines | 30 | 50 ms | 76 ms | 44–76 ms |
 | Longest input the model accepts | 128 | 118 ms | 189 ms | 103–188 ms |
 
-The machine is shared, so rounds differ. Run the command on your own hardware before relying on a figure.
+The same benchmark on an M1 Mac, using the CPU with 2 threads
+([full result](reports/inference/benchmark_mac_m1.json)):
+
+| Input | Tokens | p50 | p95 | Median, fastest to slowest round |
+|---|---:|---:|---:|---:|
+| Two words, no earlier lines | 7 | 30 ms | 44 ms | 28–34 ms |
+| One line with 3 earlier lines | 30 | 30 ms | 42 ms | 28–34 ms |
+| Longest input the model accepts | 128 | 50 ms | 75 ms | 48–56 ms |
+
+For the typical request, p95 was about 46% lower on the Mac (41.5 ms against 76.4 ms). The cloud machine is shared, so
+its rounds differ more. Run the command on your own hardware before relying on a figure.
 
 ## Repository layout
 
