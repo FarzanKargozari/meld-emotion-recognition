@@ -57,3 +57,20 @@ def fit_temperature(logits, labels):
     candidates = np.exp(np.linspace(np.log(0.25), np.log(8.0), 141))
     losses = [negative_log_likelihood(logits / value, labels) for value in candidates]
     return float(candidates[int(np.argmin(losses))])
+
+
+def choose_threshold(probabilities, labels, target_accuracy=0.75):
+    """Lowest confidence, in steps of 0.05, whose answered lines reach the target accuracy.
+
+    Use validation data only. Returns None when no step reaches the target.
+    """
+    confidence = probabilities.max(axis=1)
+    correct = probabilities.argmax(axis=1) == labels
+    for step in range(6, 20):
+        threshold = step / 20
+        answered = confidence >= threshold
+        if answered.any() and correct[answered].mean() >= target_accuracy:
+            return {"threshold": threshold, "target_accuracy": target_accuracy,
+                    "validation_accuracy": float(correct[answered].mean()),
+                    "validation_coverage": float(answered.mean())}
+    return None

@@ -1,0 +1,43 @@
+{
+  "machine": "arm",
+  "system": "Darwin arm64",
+  "logical_cpus": 8,
+  "device": "cpu",
+  "threads": 2,
+  "rounds": 5,
+  "repeats_per_round": 100,
+  "load_seconds": 1.4848639169940725,
+  "versions": {
+    "torch": "2.10.0",
+    "transformers": "5.22.1"
+  },
+  "latency": {
+    "short": {
+      "tokens": 7,
+      "p50_ms": 29.99093697872013,
+      "p95_ms": 43.523827119497525,
+      "round_p50_range_ms": [
+        27.816812973469496,
+        33.601937466301024
+      ]
+    },
+    "typical": {
+      "tokens": 30,
+      "p50_ms": 30.166416545398533,
+      "p95_ms": 41.53962048585527,
+      "round_p50_range_ms": [
+        27.88939548190683,
+        33.79202098585665
+      ]
+    },
+    "full_input": {
+      "tokens": 128,
+      "p50_ms": 49.8731040279381,
+      "p95_ms": 75.37151107098899,
+      "round_p50_range_ms": [
+        47.86581249209121,
+        55.628354486543685
+      ]
+    }
+  }
+}

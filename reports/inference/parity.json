@@ -1,0 +1,33 @@
+{
+  "split": "validation",
+  "name": "roberta_context3",
+  "seed": 123,
+  "temperature": 1.3796341203454048,
+  "abstain": {
+    "threshold": 0.65,
+    "target_accuracy": 0.75,
+    "validation_accuracy": 0.7613240418118467,
+    "validation_coverage": 0.5175834084761046
+  },
+  "lines": 1109,
+  "same_prediction": 1109,
+  "largest_logit_difference": 7.414817810058594e-05,
+  "tolerance": 0.001,
+  "passed": true,
+  "saved": {
+    "accuracy": 0.6113615870153292,
+    "macro_f1": 0.5042345324291944,
+    "weighted_f1": 0.6091205398400046
+  },
+  "bundle": {
+    "accuracy": 0.6113615870153292,
+    "macro_f1": 0.5042345324291944,
+    "weighted_f1": 0.6091205398400046
+  },
+  "device": "cpu",
+  "machine": "Linux x86_64",
+  "versions": {
+    "torch": "2.10.0",
+    "transformers": "5.22.1"
+  }
+}

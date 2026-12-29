@@ -1,4 +1,4 @@
-"""Small HTTP service around a saved model. Set MELD_RUN to a run folder before starting."""
+"""Small HTTP service around a saved model. Set MELD_RUN to a bundle or run folder before starting."""
 
 import os
 from contextlib import asynccontextmanager
@@ -7,7 +7,7 @@ from time import perf_counter
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
-from .predict import EmotionPredictor, Line
+from .predict import EmotionPredictor, Line, LineTooLongError
 
 
 class LineIn(BaseModel):
@@ -31,6 +31,7 @@ class PredictIn(BaseModel):
 class PredictOut(BaseModel):
     emotion: str
     confidence: float
+    uncertain: bool
     probabilities: dict[str, float]
     latency_ms: float
 
@@ -44,7 +45,7 @@ def create_app(predictor=None):
             app.state.predictor = EmotionPredictor(os.environ["MELD_RUN"], device)
         yield
 
-    app = FastAPI(title="MELD emotion service", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="MELD emotion service", version="1.1.0", lifespan=lifespan)
 
     @app.get("/health")
     def health(request: Request):
@@ -55,10 +56,13 @@ def create_app(predictor=None):
     def predict(body: PredictIn, request: Request):
         loaded = request.app.state.predictor
         if loaded is None:
-            raise HTTPException(status_code=503, detail="Set MELD_RUN to a saved run folder")
+            raise HTTPException(status_code=503, detail="Set MELD_RUN to a bundle or saved run folder")
         started = perf_counter()
-        result = loaded.predict(Line(body.line.text, body.line.speaker),
-                                [Line(item.text, item.speaker) for item in body.context])
+        try:
+            result = loaded.predict(Line(body.line.text, body.line.speaker),
+                                    [Line(item.text, item.speaker) for item in body.context])
+        except LineTooLongError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
         return {**result, "latency_ms": (perf_counter() - started) * 1000}
 
     return app

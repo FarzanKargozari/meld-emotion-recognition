@@ -1,4 +1,4 @@
-# Emotion recognition in conversation
+# Emotion recognition in conversations
 
 A text model that reads a line of dialogue with the lines before it and predicts one of seven emotions. It is trained
 on [MELD](https://github.com/declare-lab/MELD), and built around one idea: every reported number should be honest.
@@ -55,6 +55,20 @@ From the [error analysis](reports/test/roberta_context3/error_analysis.json) of 
 
 So a system that can pass unsure lines to a person gets much higher accuracy on what it keeps. These thresholds were
 read from the test split, so they describe this result and are not tuned settings.
+
+## Interactive demo
+
+Type or edit a short conversation and see the probability of each emotion, what the earlier lines changed, and when
+the model should say "not sure".
+
+![The demo reading an invented conversation: the best guess is joy at 57%, so it says it is not sure](docs/images/demo.png)
+
+It runs on your own computer and needs a trained model; see [Try the demo](#try-the-demo). The example conversations
+were written for the demo and are not from MELD.
+
+The default "not sure" level is 0.65. It is the lowest step of 0.05 at which the released seed was right on at least
+75% of the **validation** lines it answered: 76.1% correct on 51.8% of lines. The test table above had already been
+published when this rule was written, and no test data was used to set the level.
 
 ## How it works
 
@@ -124,19 +138,44 @@ meld-train --config configs/roberta_context3.json --seed 42 --device cpu
 meld-compare
 ```
 
+### Export a model for inference
+
+A training run keeps validation labels beside its weights. `meld-export` copies only the weights, the tokenizer and the
+settings (temperature, "not sure" level, pinned base model), with a SHA-256 for each file that is checked on loading.
+
+```bash
+meld-export --run artifacts/roberta_context3/seed_123 --output bundles/roberta_context3
+meld-verify --bundle bundles/roberta_context3 --run artifacts/roberta_context3/seed_123
+```
+
+`meld-verify` runs every validation line through the exported model, one at a time, and compares it with the logits
+saved during training. Seed 123 was used because it had the best validation macro-F1. Its
+[result](reports/inference/parity.json): the same prediction on **1,109 of 1,109 lines**, and a largest logit difference
+of 0.00007, although it was trained on an M1 Mac and checked on an Intel machine.
+
+### Try the demo
+
+```bash
+pip install -e ".[demo]"
+streamlit run app/demo.py
+```
+
+It reads `bundles/roberta_context3`. Set `MELD_RUN` to use another folder.
+
 ### Predict
 
 ```bash
-meld-predict --run artifacts/roberta_context3/seed_123 --speaker Sam --text "You did WHAT with my car?" \
+meld-predict --run bundles/roberta_context3 --speaker Sam --text "You did WHAT with my car?" \
   --context "Alex:I have to tell you something." --context "Alex:I sold it this morning."
 ```
 
-For that invented example, the model answers `surprise` with confidence 0.77.
+For that invented example, the model answers `surprise` with confidence 0.77. The answer also has an `uncertain` flag, set
+when confidence is below the "not sure" level.
 
 ### Serve
 
 ```bash
-MELD_RUN=artifacts/roberta_context3/seed_123 uvicorn meld_emotion.api:app --port 8000
+MELD_RUN=bundles/roberta_context3 uvicorn meld_emotion.api:app --port 8000
 ```
 
 ```bash
@@ -148,15 +187,43 @@ Or with Docker, mounting a saved run:
 
 ```bash
 docker build -t meld-emotion .
-docker run --rm -p 8000:8000 -v "$PWD/artifacts/roberta_context3/seed_123:/model:ro" meld-emotion
+docker run --rm -p 8000:8000 -v "$PWD/bundles/roberta_context3:/model:ro" meld-emotion
 ```
 
 The service loads one seed. The ensemble figures above need all three.
 
+### Speed
+
+```bash
+meld-benchmark --bundle bundles/roberta_context3 --threads 2
+```
+
+Time for one request, from text to calibrated answer, on a shared cloud machine with 2 virtual Intel CPUs at 2.3 GHz and
+no GPU (5 rounds of 100 requests, [full result](reports/inference/benchmark_cloud_2vcpu.json)):
+
+| Input | Tokens | p50 | p95 | Median, fastest to slowest round |
+|---|---:|---:|---:|---:|
+| Two words, no earlier lines | 7 | 40 ms | 61 ms | 35–60 ms |
+| One line with 3 earlier lines | 30 | 50 ms | 76 ms | 44–76 ms |
+| Longest input the model accepts | 128 | 118 ms | 189 ms | 103–188 ms |
+
+The same benchmark on an M1 Mac, using the CPU with 2 threads
+([full result](reports/inference/benchmark_mac_m1.json)):
+
+| Input | Tokens | p50 | p95 | Median, fastest to slowest round |
+|---|---:|---:|---:|---:|
+| Two words, no earlier lines | 7 | 30 ms | 44 ms | 28–34 ms |
+| One line with 3 earlier lines | 30 | 30 ms | 42 ms | 28–34 ms |
+| Longest input the model accepts | 128 | 50 ms | 75 ms | 48–56 ms |
+
+For the typical request, p95 was about 46% lower on the Mac (41.5 ms against 76.4 ms). The cloud machine is shared, so
+its rounds differ more. Run the command on your own hardware before relying on a figure.
+
 ## Repository layout
 
 ```text
-src/meld_emotion/     data, training, evaluation, prediction and the API
+src/meld_emotion/     data, training, evaluation, export, prediction, benchmark and the API
+app/                  interactive demo
 configs/              one file per experiment design
 tests/                automatic checks, including leakage and training behaviour
 scripts/              workflow runner, validation records, error analysis, training dashboard

@@ -7,7 +7,8 @@
 | Task | Predict one of 7 emotions for a line of dialogue: neutral, surprise, fear, sadness, joy, disgust, anger |
 | Base model | `roberta-base`, fine-tuned with a classification head |
 | Input | The target line and up to 3 earlier lines from the same conversation |
-| Output | Calibrated probabilities for the 7 emotions |
+| Output | Calibrated probabilities for the 7 emotions, and an `uncertain` flag below confidence 0.65 |
+| Longest input | 128 tokens; earlier lines are cut first, and a longer target line is refused |
 | Language | English |
 | Weights | Not distributed; train them with `configs/roberta_context3.json` |
 
@@ -43,6 +44,15 @@ Ensemble F1 by emotion:
 | neutral | surprise | fear | sadness | joy | disgust | anger |
 |---:|---:|---:|---:|---:|---:|---:|
 | 0.782 | 0.549 | 0.259 | 0.402 | 0.618 | 0.298 | 0.495 |
+
+The demo and service use seed 123 alone, chosen for its validation macro-F1. On the test split that seed scored
+macro-F1 0.469, weighted-F1 0.625 and accuracy 62.1%, as recorded in the original evaluation.
+
+The 0.65 level for `uncertain` was set on validation data: seed 123 answered 51.8% of those lines and was right on 76.1%
+of them. It has not been measured on the test split.
+
+CPU latency for one request with 3 earlier lines (30 tokens, 2 threads): p50 30 ms and p95 42 ms on an M1 Mac; p50 50 ms
+and p95 76 ms on a shared cloud machine with 2 virtual CPUs. Details are in [`reports/inference/`](reports/inference).
 
 ## Limits and risks
 
