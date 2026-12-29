@@ -66,6 +66,8 @@ the model should say "not sure".
 It runs on your own computer and needs a trained model; see [Try the demo](#try-the-demo). The example conversations
 were written for the demo and are not from MELD.
 
+See [the same line in different contexts](docs/context_examples.md) for six example outputs.
+
 The default "not sure" level is 0.65. It is the lowest step of 0.05 at which the released seed was right on at least
 75% of the **validation** lines it answered: 76.1% correct on 51.8% of lines. The test table above had already been
 published when this rule was written, and no test data was used to set the level.
