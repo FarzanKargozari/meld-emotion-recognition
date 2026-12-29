@@ -1,0 +1,43 @@
+{
+  "machine": "Cloud VM, 2 vCPU, Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "system": "Linux x86_64",
+  "logical_cpus": 2,
+  "device": "cpu",
+  "threads": 2,
+  "rounds": 5,
+  "repeats_per_round": 100,
+  "load_seconds": 2.439713396000002,
+  "versions": {
+    "torch": "2.10.0",
+    "transformers": "5.22.1"
+  },
+  "latency": {
+    "short": {
+      "tokens": 7,
+      "p50_ms": 39.932759500032944,
+      "p95_ms": 60.62380405000454,
+      "round_p50_range_ms": [
+        34.68874649996678,
+        59.50521100001538
+      ]
+    },
+    "typical": {
+      "tokens": 30,
+      "p50_ms": 50.13614249998,
+      "p95_ms": 76.43161135001435,
+      "round_p50_range_ms": [
+        44.03544499999157,
+        75.65971499997204
+      ]
+    },
+    "full_input": {
+      "tokens": 128,
+      "p50_ms": 117.69376049997504,
+      "p95_ms": 189.3893917500037,
+      "round_p50_range_ms": [
+        102.53644750000035,
+        187.5311224999905
+      ]
+    }
+  }
+}

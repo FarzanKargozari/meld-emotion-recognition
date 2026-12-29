@@ -222,6 +222,22 @@ Order of events. Times are local on 31 October unless stated.
   checkpoint files outside `reports/`.
 - GitHub Actions: lint, 37 tests and the Docker build all passed on the first run.
 
+## Demo and inference (28 December 2026)
+
+No model was trained and the test split was not read. The published scores and the test ledger are unchanged.
+
+- Added `meld-export`, which writes a model folder with no MELD text or labels, and `meld-verify`, which compares it with
+  the logits saved in training. Seed 123 gave the same prediction on 1,109 of 1,109 validation lines, with a largest
+  logit difference of 0.00007.
+- Added a Streamlit demo with invented example conversations.
+- Added a "not sure" level. Rule: the lowest confidence, in steps of 0.05, with at least 75% validation accuracy on
+  answered lines. It gave 0.65 for seed 123. The test-split confidence table was already public when the rule was
+  written, so the 75% target was not chosen blind.
+- Added `meld-benchmark`. An earlier version timed each case once, and two runs of the longest input gave medians of 126
+  and 188 ms on the same shared machine. The final version repeats the cases in turns and reports the spread.
+- Fixed a crash: a target line longer than 128 tokens stopped the predictor with an internal error. It is now a clear
+  message, and the service answers with status 422.
+
 ## Next
 
 1. Optional: compare with an LLM on sample lines the project creates, without using the closed test split for choices.

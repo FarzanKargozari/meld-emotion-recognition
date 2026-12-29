@@ -1,44 +1,13 @@
 """Exercise the real training and inference code on a tiny random model, offline."""
 
-import json
-
 import numpy as np
 import pytest
 import torch
-from tokenizers import Tokenizer
-from tokenizers.models import WordLevel
-from tokenizers.pre_tokenizers import Whitespace
-from tokenizers.processors import TemplateProcessing
-from transformers import PreTrainedTokenizerFast, RobertaConfig, RobertaForSequenceClassification
 
 from meld_emotion.data import LABELS
-from meld_emotion.modeling import configure_tokenizer, encode
+from meld_emotion.modeling import encode
 from meld_emotion.predict import EmotionPredictor, Line
 from meld_emotion.train import train_epoch
-
-WORDS = ["<s>", "<pad>", "</s>", "<unk>", "one", "two", "three", "four", "five", "six", "Ross", ":", "Hello"]
-
-
-@pytest.fixture
-def tokenizer():
-    backend = Tokenizer(WordLevel({word: index for index, word in enumerate(WORDS)}, unk_token="<unk>"))
-    backend.pre_tokenizer = Whitespace()
-    backend.post_processor = TemplateProcessing(
-        single="<s> $A </s>", pair="<s> $A </s> </s> $B </s>",
-        special_tokens=[("<s>", 0), ("</s>", 2)],
-    )
-    return configure_tokenizer(PreTrainedTokenizerFast(
-        tokenizer_object=backend, bos_token="<s>", eos_token="</s>", pad_token="<pad>", unk_token="<unk>",
-    ))
-
-
-@pytest.fixture
-def model():
-    torch.manual_seed(0)
-    return RobertaForSequenceClassification(RobertaConfig(
-        vocab_size=len(WORDS), hidden_size=16, num_hidden_layers=1, num_attention_heads=2,
-        intermediate_size=32, max_position_embeddings=64, num_labels=len(LABELS), pad_token_id=1,
-    ))
 
 
 def test_truncation_keeps_the_target_and_newest_context(tokenizer):
@@ -103,16 +72,8 @@ def test_repeated_invalid_batches_stop_training(model):
         train_epoch(model, tiny_loader(8), optimizer, scheduler, criterion, torch.device("cpu"), 1.0)
 
 
-def test_saved_run_predicts_end_to_end(tmp_path, tokenizer, model):
-    model.config.id2label = dict(enumerate(LABELS))
-    model.save_pretrained(tmp_path / "model")
-    tokenizer.save_pretrained(tmp_path / "model")
-    settings = {"context_size": 2, "use_speakers": True, "max_length": 32}
-    (tmp_path / "config.json").write_text(json.dumps(settings))
-    np.savez(tmp_path / "validation_logits.npz", logits=np.random.default_rng(0).normal(size=(40, 7)),
-             labels=np.arange(40) % 7)
-
-    predictor = EmotionPredictor(tmp_path, "cpu")
+def test_saved_run_predicts_end_to_end(run):
+    predictor = EmotionPredictor(run, "cpu")
     history, target = predictor.render(Line("Hello", "Ross"), [Line("one"), Line("two"), Line("three")])
     assert history == "Speaker: two Speaker: three"
     assert target == "Ross: Hello"
